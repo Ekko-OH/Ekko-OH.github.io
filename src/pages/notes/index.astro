@@ -1,52 +1,42 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import NoteCard from '../../components/NoteCard.astro';
-import { getNotes, type NoteRole } from '../../lib/notes';
+import { Icon } from 'astro-icon/components';
+import { getNotes, groupByYear, type NoteRole } from '../../lib/notes';
 
 const notes = await getNotes();
 const humanNotes = notes.filter((note) => note.data.source !== 'agent');
-const agentNotes = notes
-	.filter((note) => note.data.source === 'agent')
-	.sort((a, b) => (a.data.order ?? 999) - (b.data.order ?? 999));
+const agentNotes = notes.filter((note) => note.data.source === 'agent');
+const years = groupByYear(humanNotes);
 
-// 博客的主结构只有三层：总览是地图，专题是深入，模型是实例。
-// 标签只用于检索，不放在这里当主导航。
-const sections: { role: NoteRole; title: string; hint: string }[] = [
-	{
-		role: 'overview',
-		title: '总览',
-		hint: '先读这里。一篇总览就是一张地图：给出主线、阅读顺序，以及每块内容为什么存在。',
-	},
-	{
-		role: 'topic',
-		title: '专题',
-		hint: '一个概念的深入。每篇只回答一个问题，彼此用双链连接。',
-	},
-	{
-		role: 'model',
-		title: '模型',
-		hint: '具体架构的实例和比较。同一套积木，换一种搭法会得到什么。',
-	},
+// 「按主题」视图：总览 → 专题 → 模型
+const sections: { role: NoteRole; title: string }[] = [
+	{ role: 'overview', title: '总览' },
+	{ role: 'topic', title: '专题' },
+	{ role: 'model', title: '模型' },
 ];
 
-const groups = sections.map((section) => ({
-	...section,
-	notes: humanNotes
-		.filter((note) => note.data.role === section.role)
-		.sort((a, b) => (a.data.order ?? 999) - (b.data.order ?? 999)),
-}));
+const groups = sections
+	.map((section) => ({
+		...section,
+		notes: humanNotes
+			.filter((note) => note.data.role === section.role)
+			.sort((a, b) => (a.data.order ?? 999) - (b.data.order ?? 999)),
+	}))
+	.filter((section) => section.notes.length > 0);
 ---
 
-<BaseLayout title="笔记" description="按总览、专题、模型组织的个人笔记">
-	<h1 class="page-title">笔记</h1>
-	<p class="page-lede">
-		这个博客按「总览 → 专题 → 模型」组织：总览是一张地图，专题是一个概念的深入，模型是具体架构的实例。标签只用来检索，不参与主结构。下面的「Agent 整理」是 Agent 收集/整理的材料，和个人笔记分开。
-	</p>
-
-	<div class="page-actions">
-		<a href="/graph/">打开知识图谱 →</a>
-		<a href="/tags/">按标签浏览 →</a>
-		{agentNotes.length > 0 && <a href="#agent">Agent 整理 →</a>}
+<BaseLayout title="Notes" description="个人笔记">
+	<div class="page-head">
+		<h1 class="page-title">Notes</h1>
+		<div class="view-switch" role="tablist" aria-label="浏览方式">
+			<button type="button" role="tab" data-view="topic" aria-selected="true" aria-label="按主题" title="按主题">
+				<Icon name="ri:node-tree" aria-hidden="true" />
+			</button>
+			<button type="button" role="tab" data-view="time" aria-selected="false" aria-label="按时间" title="按时间">
+				<Icon name="ri:time-line" aria-hidden="true" />
+			</button>
+		</div>
 	</div>
 
 	{
@@ -54,38 +44,44 @@ const groups = sections.map((section) => ({
 			<p class="empty">还没有笔记。</p>
 		) : (
 			<>
-				{groups.map((section) => (
-					<section class="note-group">
-						<div class="section-head">
-							<h2>{section.title}</h2>
-							<span class="note-group-count">{section.notes.length} 篇</span>
-						</div>
-						<p class="note-group-hint">{section.hint}</p>
-						{section.notes.length > 0 ? (
+				<div data-panel="topic">
+					{groups.map((section) => (
+						<section class="note-group">
+							<div class="section-head">
+								<h2>{section.title}</h2>
+								<span class="note-group-count">{section.notes.length} 篇</span>
+							</div>
 							<ul class="note-list">
 								{section.notes.map((note) => (
 									<NoteCard note={note} />
 								))}
 							</ul>
-						) : (
-							<p class="note-group-empty">
-								{section.role === 'overview'
-									? '还没有总览。'
-									: '还没有。去 Obsidian 写一篇，加 publish: true 后同步过来。'}
-							</p>
-						)}
-					</section>
-				))}
+						</section>
+					))}
+				</div>
+
+				<div data-panel="time" hidden>
+					{years.map(({ year, items }) => (
+						<section class="note-year">
+							<h2 class="year-heading">{year}</h2>
+							<ul class="note-list">
+								{items.map((note) => (
+									<NoteCard note={note} />
+								))}
+							</ul>
+						</section>
+					))}
+				</div>
 
 				{agentNotes.length > 0 && (
 					<section class="note-group note-group-agent" id="agent">
 						<div class="section-head">
-							<h2>Agent 整理</h2>
+							<h2>
+								<Icon name="ri:robot-2-line" aria-hidden="true" />
+								Agent 整理
+							</h2>
 							<span class="note-group-count">{agentNotes.length} 篇</span>
 						</div>
-						<p class="note-group-hint">
-							以下内容由 Agent 收集/整理，作为参考资料保留；不是我的个人笔记，也不计入上面的总览 / 专题 / 模型。
-						</p>
 						<ul class="note-list note-list-agent">
 							{agentNotes.map((note) => (
 								<NoteCard note={note} showTags={false} />
@@ -97,3 +93,24 @@ const groups = sections.map((section) => ({
 		)
 	}
 </BaseLayout>
+
+<script>
+	// 视图写在网址 hash 里（#time），刷新和分享都能保留
+	const tabs = document.querySelectorAll<HTMLButtonElement>('.view-switch [data-view]');
+	const panels = document.querySelectorAll<HTMLElement>('[data-panel]');
+
+	function show(view: string) {
+		tabs.forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.view === view)));
+		panels.forEach((panel) => (panel.hidden = panel.dataset.panel !== view));
+	}
+
+	tabs.forEach((tab) =>
+		tab.addEventListener('click', () => {
+			const view = tab.dataset.view!;
+			show(view);
+			history.replaceState(null, '', view === 'time' ? '#time' : location.pathname);
+		}),
+	);
+
+	if (location.hash === '#time') show('time');
+</script>

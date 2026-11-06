@@ -1,0 +1,602 @@
+/* 页面骨架：梅枝背景、正文网格、侧栏目录、页头页脚、签名、主题按钮、回到顶部、进场动效 */
+
+/* ---------- 梅枝背景 ---------- */
+
+.art-plum {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100vw;
+	height: 100vh;
+	z-index: -1;
+	pointer-events: none;
+	/* 正中擦成透明、越靠边越实：枝条只在四周出现，正文区域保持干净 */
+	mask-image: radial-gradient(circle, transparent, black);
+	-webkit-mask-image: radial-gradient(circle, transparent, black);
+}
+
+.art-plum canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center;
+}
+
+@media print {
+	.art-plum {
+		display: none;
+	}
+}
+
+/* 正文列：限制可读行宽，不随浏览器一起拉宽 */
+.wrap {
+	width: 100%;
+	max-width: var(--maxw);
+	margin: 0 auto;
+	/* 只设左右内边距，不用简写，避免把 main 的 padding-bottom 覆盖掉 */
+	padding-left: var(--gutter);
+	padding-right: var(--gutter);
+}
+
+/* 页头 / 页脚：铺满整个浏览器宽度，只留左右留白 */
+.bar {
+	width: 100%;
+	padding-left: var(--gutter);
+	padding-right: var(--gutter);
+}
+
+/* ---------- 整体骨架：左边本页目录 + 右边正文 ---------- */
+
+.shell {
+	display: grid;
+	/* 默认单列：只有当前页面有分节目录时，才由 .shell-with-toc 多留一列 */
+	grid-template-columns: minmax(0, 1fr);
+	gap: 3rem;
+	align-items: start;
+	/* 必须显式 100%：body 是 flex 列，子项配 margin:auto 会退化成按内容收缩，
+	   那样列表页和笔记页的正文列宽会不一致 */
+	width: 100%;
+	max-width: 82rem;
+	margin: 0 auto;
+	padding-left: var(--gutter);
+	padding-right: var(--gutter);
+	/* 撑满剩余高度，把页脚顶到页面最底部（main 现在在里面，这行必须放这） */
+	flex: 1 0 auto;
+}
+
+/* 当前页面有分节目录：左边让出 13rem 给目录 */
+.shell-with-toc {
+	grid-template-columns: 13rem minmax(0, 1fr);
+}
+
+/* 窄屏放不下侧栏：目录收起来 */
+@media (max-width: 900px) {
+	.shell-with-toc {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.sidebar {
+		display: none;
+	}
+}
+
+/* ---------- 左侧本页目录 ---------- */
+
+.sidebar {
+	position: sticky;
+	top: 1rem;
+	max-height: calc(100vh - 2rem);
+	overflow-y: auto;
+	font-size: 0.875rem;
+}
+
+/* 宽屏（≥1280px）：正文相对「整个页面」居中，目录索引固定在左侧、
+   脱离布局流，所以它不会把正文往右推。
+   阈值 1280 是算出来的：正文半宽 368 + 侧栏右缘 228 + 一点间隙；
+   窄于这个宽度两者会重叠，那种情况下退回上面的网格布局。
+   注意这段必须放在基础 .sidebar 规则之后，否则 position 会被 sticky 覆盖。 */
+@media (min-width: 1280px) {
+	.shell {
+		display: block;
+		max-width: none;
+	}
+
+	.sidebar {
+		position: fixed;
+		left: var(--gutter);
+		top: 5rem;
+		width: 13rem;
+		max-height: calc(100vh - 6rem);
+		overflow-y: auto;
+	}
+}
+
+.sidebar-section + .sidebar-section {
+	margin-top: 2rem;
+}
+
+.sidebar-head {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	margin-bottom: 0.55rem;
+	font-weight: 650;
+	color: var(--fg);
+}
+
+.sidebar-head:hover {
+	color: var(--fg);
+	text-decoration: none;
+}
+
+.sidebar-head svg {
+	width: 1.05rem;
+	height: 1.05rem;
+	color: var(--fg-subtle);
+}
+
+.sidebar-empty {
+	margin: 0;
+	color: var(--fg-subtle);
+}
+
+.tree {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+/* 目录里的三级标题缩进一级（只列 h2 + h3 两层） */
+.toc-depth-1 .tree-link {
+	padding-left: 0.9rem;
+}
+
+.tree-link,
+.tree-folder {
+	display: block;
+	padding: 0.2rem 0;
+	line-height: 1.45;
+	color: var(--fg-subtle);
+}
+
+/* 目录名比笔记名深一点，和参考图一致 */
+.tree-folder {
+	color: var(--fg);
+	font-weight: 600;
+}
+
+.tree-link:hover {
+	color: var(--fg);
+	text-decoration: none;
+}
+
+/* 当前页：不用颜色，改用加粗 + 下划线 */
+.tree-link.active {
+	color: var(--fg);
+	font-weight: 700;
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 3px;
+}
+
+.tree-count {
+	margin-left: 0.35rem;
+	font-size: 0.78rem;
+	opacity: 0.6;
+	font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 自动隐藏：只作用于左侧目录索引 ---------- */
+
+/* 页头那排导航图标（含主题按钮）是常驻的，不参与隐藏 */
+
+.sidebar {
+	opacity: 0;
+	/* 隐藏慢一点：鼠标从正文移向侧栏要经过中间那段间隙，淡出太快会闪一下 */
+	transition: opacity 0.35s ease;
+}
+
+/* 目录索引：鼠标在正文里、在侧栏上、或键盘聚焦时显示；移开正文就隐去 */
+.sidebar:hover,
+.sidebar:focus-within,
+body:has(main:hover) .sidebar {
+	opacity: 1;
+	transition-duration: 0.12s;
+}
+
+/* 触屏没有 hover：目录索引常显，否则点不到 */
+@media (hover: none) {
+	.sidebar {
+		opacity: 1;
+	}
+}
+
+/* 链接：不用颜色区分 —— 继承正文颜色，改用「下划线 + 加粗」标记。
+   字重和标题、正文加粗统一用 500，理由见下面 strong/b 那段注释 */
+a {
+	color: inherit;
+	font-weight: 500;
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+}
+
+/* 悬停也不再变色，只把下划线加粗 */
+a:hover {
+	color: inherit;
+	text-decoration-thickness: 2px;
+}
+
+/* 结构性 / 装饰性链接不套用上面的文字装饰：
+   整块可点的卡片（下划线会外溢到里面的日期、摘要）、
+   纯图标的导航、站名、标签胶囊、侧栏导航列表 */
+.note-item,
+.nav-link,
+.brand,
+.tag,
+.tree-link {
+	font-weight: inherit;
+	text-decoration: none;
+}
+
+/* 正文加粗：和标题同一套处理，用 500 而不是浏览器默认的 700。
+   两个理由：一是参考站文章里的 <strong> 虽然写着 600，但它同样只加载了 Inter 400 面
+   （实测渲染宽度与真 400 完全一致），那个 600 是合成伪粗体，观感约等于真 500；
+   二是 700 会让中文落到 PingFang Semibold、比同行的拉丁字母明显更重，
+   而 500 是 Inter Medium + PingFang Medium，两边笔画一致。 */
+strong,
+b {
+	font-weight: 500;
+}
+
+/* ---------- 页头 / 页脚 ---------- */
+
+.site-header {
+	margin-bottom: 2.5rem;
+}
+
+.header-inner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1.25rem;
+	padding-top: 1.1rem;
+	padding-bottom: 1.1rem;
+}
+
+.brand {
+	font-weight: 650;
+	font-size: 1.05rem;
+	color: var(--fg);
+	letter-spacing: 0.01em;
+}
+
+.brand:hover {
+	color: var(--fg);
+	text-decoration: none;
+}
+
+/* 导航图标 + 主题切换按钮成一组，整组贴到最右侧 */
+.header-actions {
+	margin-left: auto;
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+/* ---------- 页头手写签名 ---------- */
+
+.signature {
+	display: inline-flex;
+	align-items: center;
+	color: var(--fg);
+	text-decoration: none;
+	transform: translateY(6px);
+}
+
+.signature-svg {
+	display: block;
+	width: 120px;
+	height: auto;
+	overflow: visible;
+}
+
+.signature-stroke {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 13;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	shape-rendering: geometricPrecision;
+	opacity: 0;
+}
+
+.signature:hover .signature-stroke {
+	stroke: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.signature-stroke {
+		stroke-dasharray: none;
+		stroke-dashoffset: 0;
+		opacity: 0.88;
+	}
+}
+
+@media (max-width: 720px) {
+	.signature-svg {
+		width: 104px;
+	}
+}
+
+@media print {
+	.signature-stroke {
+		stroke-dasharray: none;
+		stroke-dashoffset: 0;
+		opacity: 0.88;
+	}
+}
+
+.site-header nav {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.9rem;
+}
+
+.nav-link {
+	display: inline-flex;
+	align-items: center;
+	color: var(--fg-subtle);
+	font-size: 0.84rem;
+	line-height: 1.4;
+	text-decoration: none;
+	transition: color 0.15s ease;
+}
+
+.nav-link:hover {
+	color: var(--fg);
+	text-decoration: none;
+}
+
+.nav-link.active {
+	color: var(--fg);
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.3em;
+}
+
+/* 图标入口：和主题按钮同一规格（2rem 热区、16px 图标），当前页只靠颜色变深 */
+.nav-icon {
+	justify-content: center;
+	width: 2rem;
+	height: 2rem;
+	margin: 0 -0.45rem;
+}
+
+.nav-icon svg {
+	width: 16px;
+	height: 16px;
+}
+
+.nav-icon.active {
+	text-decoration: none;
+}
+
+/* ---------- 主题切换按钮 ---------- */
+
+.theme-toggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	/* 保留 2rem 的点击热区，但视觉上只是一个图标：无底色、无边框 */
+	width: 2rem;
+	height: 2rem;
+	padding: 0;
+	border: none;
+	background: none;
+	color: var(--fg-subtle);
+	cursor: pointer;
+	line-height: 0;
+	transition: color 0.15s ease;
+}
+
+/* 唯一的反馈是颜色变深，不再有底色或描边 */
+.theme-toggle:hover {
+	color: var(--fg);
+}
+
+/* 鼠标用户看不到，键盘 Tab 聚焦时才出现，避免纯图标没法看出焦点在哪 */
+.theme-toggle:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+	border-radius: 6px;
+}
+
+/* 图标本体由 astro-icon 渲染（ri:*-line），这里只管尺寸和显隐 */
+.theme-toggle :is(.icon-moon, .icon-sun) {
+	width: 16px;
+	height: 16px;
+}
+
+/* 图标反映「当前是什么状态」：白天显示太阳，夜晚显示月亮 */
+.theme-toggle .icon-moon {
+	display: none;
+}
+
+:root[data-theme='dark'] .theme-toggle .icon-moon {
+	display: block;
+}
+
+:root[data-theme='dark'] .theme-toggle .icon-sun {
+	display: none;
+}
+
+main {
+	padding-bottom: 4rem;
+}
+
+.site-footer {
+	padding: 1.5rem 0;
+	font-size: 0.86rem;
+	color: var(--fg-subtle);
+	text-align: center;
+}
+
+.site-footer p {
+	margin: 0;
+}
+
+/* ---------- 回到顶部（src/components/BackToTop.astro） ---------- */
+
+.back-to-top {
+	position: fixed;
+	right: 1.5rem;
+	bottom: 1.5rem;
+	z-index: 20;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	padding: 0;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	background: var(--bg);
+	color: var(--fg-subtle);
+	cursor: pointer;
+	opacity: 0;
+	pointer-events: none;
+	transform: translateY(6px);
+	transition: opacity 0.2s ease, transform 0.2s ease, color 0.15s ease;
+}
+
+.back-to-top.show {
+	opacity: 1;
+	pointer-events: auto;
+	transform: none;
+}
+
+.back-to-top:hover {
+	color: var(--fg);
+}
+
+.back-to-top:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.back-to-top svg {
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------- 进场动效：内容逐段轻微上滑淡入（参考 antfu.me 的 slide-enter） ----------
+   作用在 main 的直接子元素、文章的各块、正文的段落上；前 15 段依次错开，之后的同时出现。
+   系统开了「减少动态效果」就完全不动。 */
+
+@keyframes slide-enter {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.slide-enter-content > :not(article),
+	.slide-enter-content > article > :not(.prose),
+	.slide-enter-content .prose > * {
+		--enter-stage: 15;
+		animation: slide-enter 0.6s both;
+		animation-delay: calc(var(--enter-stage) * 60ms);
+	}
+
+	.slide-enter-content > :nth-child(1),
+	.slide-enter-content > article > :nth-child(1),
+	.slide-enter-content .prose > :nth-child(1) {
+		--enter-stage: 1;
+	}
+
+	.slide-enter-content > :nth-child(2),
+	.slide-enter-content > article > :nth-child(2),
+	.slide-enter-content .prose > :nth-child(2) {
+		--enter-stage: 2;
+	}
+
+	.slide-enter-content > :nth-child(3),
+	.slide-enter-content > article > :nth-child(3),
+	.slide-enter-content .prose > :nth-child(3) {
+		--enter-stage: 3;
+	}
+
+	.slide-enter-content > :nth-child(4),
+	.slide-enter-content > article > :nth-child(4),
+	.slide-enter-content .prose > :nth-child(4) {
+		--enter-stage: 4;
+	}
+
+	.slide-enter-content > :nth-child(5),
+	.slide-enter-content > article > :nth-child(5),
+	.slide-enter-content .prose > :nth-child(5) {
+		--enter-stage: 5;
+	}
+
+	.slide-enter-content > :nth-child(6),
+	.slide-enter-content > article > :nth-child(6),
+	.slide-enter-content .prose > :nth-child(6) {
+		--enter-stage: 6;
+	}
+
+	.slide-enter-content > :nth-child(7),
+	.slide-enter-content > article > :nth-child(7),
+	.slide-enter-content .prose > :nth-child(7) {
+		--enter-stage: 7;
+	}
+
+	.slide-enter-content > :nth-child(8),
+	.slide-enter-content > article > :nth-child(8),
+	.slide-enter-content .prose > :nth-child(8) {
+		--enter-stage: 8;
+	}
+
+	.slide-enter-content > :nth-child(9),
+	.slide-enter-content > article > :nth-child(9),
+	.slide-enter-content .prose > :nth-child(9) {
+		--enter-stage: 9;
+	}
+
+	.slide-enter-content > :nth-child(10),
+	.slide-enter-content > article > :nth-child(10),
+	.slide-enter-content .prose > :nth-child(10) {
+		--enter-stage: 10;
+	}
+
+	.slide-enter-content > :nth-child(11),
+	.slide-enter-content > article > :nth-child(11),
+	.slide-enter-content .prose > :nth-child(11) {
+		--enter-stage: 11;
+	}
+
+	.slide-enter-content > :nth-child(12),
+	.slide-enter-content > article > :nth-child(12),
+	.slide-enter-content .prose > :nth-child(12) {
+		--enter-stage: 12;
+	}
+
+	.slide-enter-content > :nth-child(13),
+	.slide-enter-content > article > :nth-child(13),
+	.slide-enter-content .prose > :nth-child(13) {
+		--enter-stage: 13;
+	}
+
+	.slide-enter-content > :nth-child(14),
+	.slide-enter-content > article > :nth-child(14),
+	.slide-enter-content .prose > :nth-child(14) {
+		--enter-stage: 14;
+	}
+}
+

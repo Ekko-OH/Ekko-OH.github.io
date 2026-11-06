@@ -1,0 +1,459 @@
+/* 正文排版：标题、段落、图片、代码块、表格、公式、Obsidian 语法、上一篇/下一篇 */
+
+/* ---------- 笔记正文 ---------- */
+
+.note-header {
+	margin-bottom: 2rem;
+}
+
+.note-header h1 {
+	font-size: 2.25rem;
+	font-weight: 500;
+	line-height: 1.3;
+	margin: 0 0 0.7rem;
+	letter-spacing: -0.02em;
+}
+
+.note-header .note-meta {
+	margin-top: 0;
+	gap: 0.75rem;
+}
+
+.prose {
+	font-size: 1.02rem;
+}
+
+.prose > *:first-child {
+	margin-top: 0;
+}
+
+.prose h2,
+.prose h3,
+.prose h4 {
+	/* 给悬浮出现的 # 锚点做定位参照 */
+	position: relative;
+	line-height: 1.4;
+	margin: 2.4rem 0 0.8rem;
+	letter-spacing: -0.005em;
+}
+
+/* 字号对齐参考站：h2 = 24px、上下间距 48/24。
+   字重用 500 而不是 700/800：一是参考站只装了 Inter 400，它 CSS 里的 800 是浏览器
+   合成的伪粗体，实测观感约在真 500~600 之间；二是标题常是中英混排，600 会让中文
+   落到 PingFang Semibold，笔画明显比同行的拉丁字母重，500（Inter Medium +
+   PingFang Medium）两边才一致。 */
+.prose h2 {
+	font-size: 1.5rem;
+	font-weight: 500;
+	line-height: 1.35;
+	margin: 3rem 0 1.5rem;
+}
+
+.prose h3 {
+	font-size: 1.2rem;
+	font-weight: 500;
+}
+
+.prose h4 {
+	font-size: 1rem;
+	font-weight: 500;
+}
+
+/* 悬浮标题时左侧浮现 #，点它就能跳到 / 复制该小节的链接。
+   绝对定位是为了不挤动标题文字；translateY(-50%) 是为了和标题垂直居中 ——
+   只给 left 不给 top 的话它会贴在行盒顶部，看起来比标题高半截。 */
+.header-anchor {
+	position: absolute;
+	left: -1.15em;
+	top: 50%;
+	transform: translateY(-50%);
+	line-height: 1;
+	color: inherit;
+	font-weight: 700;
+	font-size: 0.85em;
+	text-decoration: none;
+	opacity: 0;
+	transition: opacity 0.15s ease;
+}
+
+.prose h2:hover .header-anchor,
+.prose h3:hover .header-anchor,
+.prose h4:hover .header-anchor {
+	opacity: 0.5;
+}
+
+/* `#` 用 ::before 生成而不是写成文本节点 —— 否则它会被算进标题文字里，
+   左侧目录的每一项都会多出一个 `#`（rehype-heading-anchor.mjs 里有说明） */
+.header-anchor::before {
+	content: '#';
+}
+
+.prose p,
+.prose ul,
+.prose ol,
+.prose table,
+.prose pre,
+.prose blockquote {
+	margin: 0 0 1.1rem;
+}
+
+.prose ul,
+.prose ol {
+	padding-left: 1.4rem;
+}
+
+.prose li + li {
+	margin-top: 0.3rem;
+}
+
+.prose img {
+	max-width: 100%;
+	height: auto;
+	border-radius: var(--radius);
+}
+
+/* 独占一段的图片居中显示。两种写法都要管：
+   - .prose > img      —— 直接用 <img> 写（markdown 里的裸 HTML，不会被包进 <p>）
+   - .prose p > img    —— markdown 图片语法 ![]()，会被包进 <p>
+   用 :only-child 限定而不是直接给所有 img 加 display:block —— 万一日后把图片夹在
+   一句话中间写（"文字 ![图](x) 文字"），那条规则会把段落硬切成两截。 */
+.prose > img,
+.prose p > img:only-child {
+	display: block;
+	margin-left: auto;
+	margin-right: auto;
+}
+
+.prose hr {
+	border: none;
+	border-top: 1px solid var(--border);
+	margin: 2.5rem 0;
+}
+
+.prose blockquote {
+	border-left: 3px solid var(--border);
+	padding: 0 0 0 1rem;
+	color: var(--fg-subtle);
+}
+
+.prose :not(pre) > code {
+	font-family: var(--font-mono);
+	font-size: 0.88em;
+	background: var(--bg-subtle);
+	border: 1px solid var(--border);
+	border-radius: 5px;
+	padding: 0.1em 0.35em;
+}
+
+.prose pre {
+	font-family: var(--font-mono);
+	font-size: 0.87rem;
+	line-height: 1.65;
+	padding: 1rem 1.1rem;
+	border-radius: var(--radius);
+	border: 1px solid var(--border);
+	overflow-x: auto;
+}
+
+.prose pre code {
+	font-family: inherit;
+	background: none;
+	border: none;
+	padding: 0;
+}
+
+/* 双主题代码块：深色下切到 --shiki-dark 变量 */
+:root[data-theme='dark'] .prose .astro-code,
+:root[data-theme='dark'] .prose .astro-code span {
+	color: var(--shiki-dark) !important;
+	background-color: var(--shiki-dark-bg) !important;
+	font-style: var(--shiki-dark-font-style) !important;
+	font-weight: var(--shiki-dark-font-weight) !important;
+	text-decoration: var(--shiki-dark-text-decoration) !important;
+}
+
+/* ---------- 代码块复制按钮（脚本见 src/scripts/code-copy.js） ---------- */
+
+/* 外面这层容器有两个用途：
+   - 给按钮一个定位参照。按钮不能放进 <pre> 里：pre 有 overflow-x: auto，
+     横向滚动时按钮会跟着滚出可视区；而且 <pre> 的 textContent 会把按钮文字一起复制走。
+   - 接管代码块的下边距，免得容器和 pre 各留一份。 */
+.prose .code-block {
+	position: relative;
+	margin: 0 0 1.1rem;
+}
+
+/* 右边留出按钮的位置，长行不会从按钮底下钻过去。
+   只给被脚本包过的块加，没 JS 时不会白丢一块宽度。 */
+.prose .code-block > pre {
+	margin: 0;
+	padding-right: 3.2rem;
+}
+
+.code-copy {
+	position: absolute;
+	top: 0.5rem;
+	right: 0.45rem;
+	padding: 0.1rem 0.4rem;
+	font-family: var(--font-sans);
+	font-size: 0.7rem;
+	line-height: 1.6;
+	color: var(--fg-subtle);
+	background: rgba(255, 255, 255, 0.86);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	cursor: pointer;
+	/* 半透明常驻：完全不显示的话没人发现得了；太实又会挡住第一行代码 */
+	opacity: 0.7;
+	backdrop-filter: blur(6px);
+	-webkit-backdrop-filter: blur(6px);
+	transition:
+		opacity 0.15s ease,
+		color 0.15s ease,
+		border-color 0.15s ease;
+}
+
+/* 深色下代码底是 Shiki 的 #24292e，用同色系的半透明白提亮一点，
+   再配一道更亮的描边——否则按钮和代码底糊成一片，只剩几个字浮着 */
+:root[data-theme='dark'] .code-copy {
+	background: rgba(255, 255, 255, 0.07);
+	border-color: rgba(255, 255, 255, 0.16);
+}
+
+/* 鼠标进到代码块里就把按钮提亮到实色，提示「这里可以点」；
+   只靠按钮自身 :hover 的话，得先精准移到它上面才知道能按。 */
+.code-block:hover .code-copy,
+.code-copy:hover,
+.code-copy:focus-visible {
+	opacity: 1;
+	color: var(--fg);
+}
+
+.code-copy:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+/* 状态色带一层 .prose .code-block 提优先级：否则鼠标停在代码块上时，
+   .code-block:hover .code-copy 的 color: var(--fg) 会把「已复制」的青色盖掉 */
+.prose .code-block .code-copy[data-state='done'] {
+	opacity: 1;
+	color: var(--c-teal);
+	border-color: color-mix(in srgb, var(--c-teal) 45%, var(--border));
+}
+
+.prose .code-block .code-copy[data-state='error'] {
+	opacity: 1;
+	color: var(--c-amber);
+	border-color: color-mix(in srgb, var(--c-amber) 45%, var(--border));
+}
+
+/* 触屏没有 hover，按钮得一直看得见（0.7 在手机屏上偏淡，提一档） */
+@media (hover: none) {
+	.code-copy {
+		opacity: 0.9;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.code-copy {
+		transition: none;
+	}
+}
+
+.prose table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.92rem;
+	display: block;
+	overflow-x: auto;
+}
+
+.prose th,
+.prose td {
+	border: 1px solid var(--border);
+	padding: 0.45rem 0.7rem;
+	text-align: left;
+}
+
+.prose th {
+	background: var(--bg-subtle);
+	font-weight: 500;
+}
+
+/* 宽表（列数 ≥ 10，由 src/plugins/rehype-wide-table.mjs 自动加 .wide）。
+   默认表格样式会把每列压到 min-content，中文表头会被拆成一字一行；
+   宽表改用 nowrap + 横向滚动，并向右借一点空白，尽量少滚。 */
+.prose table.wide {
+	/* 正文列只有 46rem，右边其实还有一条空白（侧栏让出来的那一列）。
+	   宽度取三者夹逼：不小于正文列，不超过「视口 - 侧栏/留白」，最多比正文列宽 22rem。
+	   这样宽屏能多吃一点空白，窄屏又不会把页面撑出横向滚动条。 */
+	width: clamp(100%, calc(100vw - 24rem), calc(100% + 22rem));
+	max-width: none;
+	white-space: nowrap;
+	font-size: 0.86rem;
+}
+
+.prose table.wide th,
+.prose table.wide td {
+	padding: 0.4rem 0.6rem;
+	border: 0;
+	border-bottom: 1px solid var(--border);
+}
+
+.prose table.wide thead th {
+	background: var(--bg-subtle);
+	font-weight: 600;
+}
+
+.prose table.wide tbody tr:nth-child(2n) td {
+	background: var(--bg-subtle);
+}
+
+.prose table.wide td:first-child {
+	color: var(--fg-subtle);
+}
+
+/* ---------- 数学公式（KaTeX） ---------- */
+
+/* 公式里的中文要落回正文字体：KaTeX 自己的 KaTeX_Main 没有汉字，
+   默认会掉到衬线字体上，和正文的黑体对不上。
+   下面这些类名是 KaTeX 给普通字符（mord）、运算符、括号等分的组，
+   把正文字体追加在 KaTeX_Main 后面即可 —— 拉丁字符走 KaTeX，汉字走 PingFang。 */
+.katex .mord,
+.katex .mop,
+.katex .mbin,
+.katex .mrel,
+.katex .mopen,
+.katex .mclose,
+.katex .mpunct,
+.katex .minner {
+	font-family: KaTeX_Main, var(--font-sans);
+}
+
+/* 行间公式在窄屏上会撑破容器，这里让它自己横向滚动 */
+.prose .katex-display {
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding: 0.3rem 0;
+}
+
+/* ---------- Obsidian 语法适配 ---------- */
+
+/* [[wikilink]] */
+a.wikilink {
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+}
+
+/* > [!note] callout */
+.callout {
+	--callout-color: var(--accent);
+	border: 1px solid var(--border);
+	border-left: 3px solid var(--callout-color);
+	border-radius: var(--radius);
+	background: var(--bg-subtle);
+	padding: 0.85rem 1rem;
+	margin: 1.5rem 0;
+	color: var(--fg);
+}
+
+.callout::before {
+	content: attr(data-callout-title);
+	display: block;
+	font-weight: 500;
+	font-size: 0.92rem;
+	color: var(--callout-color);
+	margin-bottom: 0.35rem;
+}
+
+.callout > *:last-child {
+	margin-bottom: 0;
+}
+
+.callout > *:first-child {
+	margin-top: 0;
+}
+
+[data-callout='tip'],
+[data-callout='hint'],
+[data-callout='success'] {
+	--callout-color: #0d9488;
+}
+
+[data-callout='warning'],
+[data-callout='caution'],
+[data-callout='attention'] {
+	--callout-color: #d97706;
+}
+
+[data-callout='danger'],
+[data-callout='error'],
+[data-callout='failure'],
+[data-callout='bug'] {
+	--callout-color: #dc2626;
+}
+
+[data-callout='question'],
+[data-callout='todo'] {
+	--callout-color: #7c3aed;
+}
+
+[data-callout='example'],
+[data-callout='quote'],
+[data-callout='cite'],
+[data-callout='abstract'],
+[data-callout='summary'],
+[data-callout='info'] {
+	--callout-color: var(--fg-subtle);
+}
+
+/* ---------- 正文页脚 ---------- */
+
+/* 目录已经搬到左侧栏，正文里不再重复一份 */
+
+/* 上一篇 / 下一篇：两端对齐，箭头图标指方向，不写「上一篇」字样 */
+.note-pager {
+	display: flex;
+	justify-content: space-between;
+	gap: 1.5rem;
+	margin-top: 3rem;
+	padding-top: 1.25rem;
+	border-top: 1px solid var(--border);
+	font-size: 0.92rem;
+}
+
+.note-pager a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	max-width: 48%;
+	color: var(--fg-subtle);
+	text-decoration: none;
+	transition: color 0.15s ease;
+}
+
+.note-pager a:hover {
+	color: var(--fg);
+}
+
+.note-pager .pager-next {
+	margin-left: auto;
+	text-align: right;
+}
+
+.note-pager svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	transition: transform 0.15s ease;
+}
+
+.note-pager .pager-prev:hover svg {
+	transform: translateX(-3px);
+}
+
+.note-pager .pager-next:hover svg {
+	transform: translateX(3px);
+}
+

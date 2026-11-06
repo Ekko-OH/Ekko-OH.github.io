@@ -33,6 +33,9 @@ npm run preview  # 预览构建产物
 
 正式流程：**写在 Obsidian，再同步到博客**。`src/content/notes/` 是发布副本，不建议长期在两处同时改。
 
+> 懒人流程：对 Agent 说「我要写篇博客」，它用 `.agents/skills/blog/` 里的 `blog` skill 建草稿、补标签、同步、建双链并发布。
+> 下面的手动步骤仍然有效，只是不用自己记。
+
 ### 从 Obsidian 同步
 
 在笔记 frontmatter 里加发布属性：
@@ -128,7 +131,7 @@ aliases: [别名一, 别名二]          # 选填，[[别名]] 也能链过来
 `src/plugins/remark-obsidian.mjs` 处理两种语法：
 
 - `[[某篇笔记]]`、`[[某篇笔记|显示文字]]`、`[[某篇笔记#小节]]` → 指向那篇笔记的链接
-- `> [!note] 标题` callout → 带配色的提示块，见 `src/styles/global.css` 里的 `[data-callout=...]`
+- `> [!note] 标题` callout → 带配色的提示块，见 `src/styles/prose.css` 里的 `[data-callout=...]`
 
 双链的解析规则在 `src/lib/wikilinks.mjs`，按这个顺序找目标：
 
@@ -184,20 +187,20 @@ aliases: [别名一, 别名二]          # 选填，[[别名]] 也能链过来
 
 ## 图标（astro-icon）
 
-图标用 [astro-icon](https://github.com/natemoo-re/astro-icon)，图标集是 [Lucide](https://lucide.dev)。
+图标用 [astro-icon](https://github.com/natemoo-re/astro-icon)，图标集是 [Remix Icon](https://remixicon.com)，全站只用 `*-line` 线性款（和 antfu.me 同一套），保持粗细一致。
 
 ```astro
 ---
 import { Icon } from 'astro-icon/components';
 ---
 
-<Icon name="lucide:moon" class="icon-moon" />
-<Icon name="lucide:sun" size={20} />
+<Icon name="ri:moon-line" class="icon-moon" />
+<Icon name="ri:sun-line" size={20} />
 ```
 
 - 图标在**构建期内联成 `<svg>`**（同一页重复出现时用 `<symbol>` + `<use>` 复用），不是图标字体、也不是 CSS 背景图。
-- Lucide 的图标是 `stroke="currentColor"`，所以颜色自动跟着文字颜色走，**主题切换不用为图标做任何额外处理**。
-- 图标名去 <https://icones.js.org> 查（选 Lucide 集合）。
+- Remix 的图标是 `fill="currentColor"`，所以颜色自动跟着文字颜色走，**主题切换不用为图标做任何额外处理**。
+- 图标名去 <https://icones.js.org> 查（选 Remix Icon 集合，名字以 `-line` 结尾）。
 - 尺寸默认 `1em`（跟字号走），也可以传 `size={20}` 或用 CSS 定宽高 —— 主题按钮里就是用 CSS 固定成 16px 的。
 - 换/加图标集：装对应的 `@iconify-json/<集合名>`（如 `@iconify-json/tabler`），用法变成 `<Icon name="tabler:xxx" />`。
 
@@ -215,7 +218,7 @@ astro-icon 会用 svgo 自动优化；单色图标会被改写成 `currentColor`
 | 想改什么 | 改哪里 |
 | --- | --- |
 | 站名、作者、简介、导航 | `src/site.config.ts` |
-| 配色（浅色 + 深色） | `src/styles/global.css` 顶部的 CSS 变量（`:root` 和 `:root[data-theme='dark']` 两块） |
+| 配色（浅色 + 深色） | `src/styles/tokens.css` 的 CSS 变量（`:root` 和 `:root[data-theme='dark']` 两块） |
 | 正文列宽 / 左右留白 | 同上，改 `--maxw`（默认 46rem）和 `--gutter`（默认 1.25rem） |
 | 域名 | `astro.config.mjs` 的 `site` |
 | 关于页 | `src/pages/about.astro` |
@@ -230,9 +233,10 @@ src/
 ├── content/notes/           # ← 发布副本（同步生成 + 手写草稿）
 ├── icons/                   # 自己的 SVG 放这里，用 <Icon name="local:xxx" />
 ├── layouts/BaseLayout.astro # 全站骨架：head、页头、侧栏+正文网格、页脚
-├── components/              # 笔记卡片、日期、主题切换按钮、侧栏目录树、反向链接
+├── components/              # 笔记卡片、日期、主题切换按钮、侧栏目录树、反向链接、回到顶部
 ├── lib/
-│   ├── notes.ts             # 取笔记、排序、标签、分组、链接图 / 反向链接
+│   ├── notes.ts             # 取笔记、排序（含阅读顺序）、标签、分组、链接图 / 反向链接
+│   ├── og.ts                # 分享图：satori 排版 → resvg 转 PNG
 │   └── wikilinks.mjs        # [[双链]] 索引与解析（插件和构建期共用）
 ├── scripts/
 │   ├── art-plum.js          # 梅枝背景（canvas，无依赖）
@@ -246,11 +250,19 @@ src/
 │   ├── about.astro          # 关于
 │   ├── 404.astro
 │   ├── graph.astro          # 知识图谱
-│   ├── notes/index.astro    # 笔记列表（按年份分组）
-│   ├── notes/[...slug].astro# 笔记详情（含目录、反向链接）
+│   ├── notes/index.astro    # 笔记列表：按主题（总览/专题/模型）或按时间切换，底部是 Agent 整理；/blog/ 跳转到这里
+│   ├── notes/[...slug].astro# 笔记详情（含目录、反向链接、上一篇 / 下一篇）
+│   ├── og/[...slug].png.ts  # 每篇笔记的分享图 /og/<笔记>.png，站点默认图 /og/index.png
+│   ├── rss.xml.ts           # 订阅源，只收自己写的笔记
 │   ├── tags/index.astro     # 全部标签
 │   └── tags/[...tag].astro  # 单个标签
-└── styles/global.css
+└── styles/
+    ├── global.css           # 入口，只按顺序 @import 下面五层
+    ├── tokens.css           # 配色变量（浅色 / 深色）       ┐
+    ├── layout.css           # 骨架、页头页脚、按钮、进场动效 ├ 与站点无关，可带进起手模板
+    ├── prose.css            # 正文排版、代码、表格、公式     ┘
+    ├── pages.css            # 首页、列表、标签
+    └── site.css             # 本站专属：技术书、图谱、反链、Agent 区等
 
 public/images/obsidian/      # 同步时从 Obsidian 复制过来的图片
 scripts/sync-obsidian.mjs    # Obsidian → 博客同步脚本
@@ -319,7 +331,7 @@ scripts/sync-obsidian.mjs    # Obsidian → 博客同步脚本
 - 淡出用 0.35s（比显示的 0.12s 慢），这样鼠标从正文移向侧栏、经过中间那段间隙时不会闪一下。
 - `:has()` 在旧浏览器上会被整条忽略，退化成「目录索引只在鼠标进侧栏时显示」，不会报错。
 - 触屏没有 hover，`@media (hover: none)` 里改成常显，否则目录就点不到了。
-- 想关掉：删掉 `global.css` 里「自动隐藏」那一节，或把 `.sidebar` 的 `opacity: 0` 改成 `1`。
+- 想关掉：删掉 `layout.css` 里「自动隐藏」那一节，或把 `.sidebar` 的 `opacity: 0` 改成 `1`。
 - 侧栏只在 `≥900px` 显示；更窄时整块藏起来（正文仍然按整页居中）。
 
 ### 左侧目录树
@@ -511,7 +523,7 @@ Astro 把编译好的 HTML 存进 `data-store.json`，公式在构建期就已�
 `remarkMath` 必须排在 `remarkObsidian` **前面**：先把 `$…$` 变成 math 节点，
 后面那个改写文本节点的插件就不会去动公式里的内容。
 
-`global.css` 里还有一条 KaTeX 字体覆盖：KaTeX 自带的 `KaTeX_Main` 没有汉字，默认会让公式里的中文
+`prose.css` 里还有一条 KaTeX 字体覆盖：KaTeX 自带的 `KaTeX_Main` 没有汉字，默认会让公式里的中文
 掉到衬线字体上、和正文的黑体对不上。把正文字体追加在它后面即可——拉丁字符走 KaTeX，汉字走 PingFang。
 
 > **别在标题里写公式**。标题的 id 由插件读标题文本算出来，而 KaTeX 渲染后的标题里混着给读屏用的
@@ -521,7 +533,7 @@ Astro 把编译好的 HTML 存进 `data-store.json`，公式在构建期就已�
 ## 代码块复制
 
 每个代码块右上角有个「复制」按钮：脚本在 `src/scripts/code-copy.js`，
-样式在 `global.css` 的「代码块复制按钮」一段，由笔记页的 `<script>` 调用 `initCodeCopy()`。
+样式在 `prose.css` 的「代码块复制按钮」一段，由笔记页的 `<script>` 调用 `initCodeCopy()`。
 
 它是在浏览器里给 `<pre>` 包一层 `.code-block` 再加按钮的，不是构建期的组件——
 正文由 markdown 渲染，构建期没有地方能拿到「每个 `<pre>` 的插槽」。

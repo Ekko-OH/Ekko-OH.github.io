@@ -28,3 +28,6 @@ pnpm-debug.log*
 
 # Obsidian 同步状态（本地缓存，可重新生成）
 .obsidian-sync.json
+
+# 博客发布状态（publish 写入，ship 消费）
+.blog-publish.json

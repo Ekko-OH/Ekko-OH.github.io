@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import icon from 'astro-icon';
+import sitemap from '@astrojs/sitemap';
 import rehypeKatex from 'rehype-katex';
 import remarkMath from 'remark-math';
 import { unified } from '@astrojs/markdown-remark';
@@ -13,9 +14,11 @@ import remarkObsidian from './src/plugins/remark-obsidian.mjs';
 export default defineConfig({
 	// 部署在 https://ekko-oh.github.io （用户主页仓库，根路径，不需要 base）
 	site: 'https://ekko-oh.github.io',
-	// 图标：<Icon name="lucide:moon" />，图标集来自 @iconify-json/lucide。
+	// 图标：<Icon name="ri:moon-line" />，图标集来自 @iconify-json/ri（Remix Icon，统一用 *-line 线性款）。
 	// 本站是静态输出，不用配 include（那个选项是给 output: 'server' 控制服务端打包体积用的）。
-	integrations: [icon()],
+	integrations: [icon(), sitemap()],
+	// Blog 已并入 Notes，旧链接跳过去
+	redirects: { '/blog': '/notes/' },
 	markdown: {
 		// Astro 7 默认用 Sätteri 处理器，但它不跑 remark 插件。
 		// 这里显式选回 remark/rehype 管线，才能用下面这些插件处理

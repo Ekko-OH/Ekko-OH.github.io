@@ -1,12 +1,17 @@
 ---
 import { render } from 'astro:content';
+// 公式样式只有文章页需要，首页、列表页、图谱不加载
+import 'katex/dist/katex.min.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Backlinks from '../../components/Backlinks.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
+import { Icon } from 'astro-icon/components';
 import {
 	getNoteGraph,
 	getNotes,
+	noteHref,
 	notePath,
+	sortByReading,
 	ROLE_LABELS,
 	tagHref,
 	type Note,
@@ -14,17 +19,24 @@ import {
 
 export async function getStaticPaths() {
 	const notes = await getNotes();
-	return notes.map((note) => ({
-		params: { slug: notePath(note) },
-		props: { note },
-	}));
+	// 上一篇 / 下一篇：个人笔记按 Notes 页「按主题」的顺序，Agent 整理按自己的列表顺序
+	const human = sortByReading(notes.filter((note) => note.data.source !== 'agent'));
+	const agent = notes.filter((note) => note.data.source === 'agent');
+	return [human, agent].flatMap((list) =>
+		list.map((note, index) => ({
+			params: { slug: notePath(note) },
+			props: { note, prev: list[index - 1], next: list[index + 1] },
+		})),
+	);
 }
 
 interface Props {
 	note: Note;
+	prev?: Note;
+	next?: Note;
 }
 
-const { note } = Astro.props;
+const { note, prev, next } = Astro.props;
 const { Content, headings } = await render(note);
 const { title, date, updated, tags, description, role, source } = note.data;
 const isAgent = source === 'agent';
@@ -51,6 +63,8 @@ const graphHref = `/graph/?focus=${encodeURIComponent(note.id)}`;
 	title={title}
 	description={description ?? `${title} —— ${note.data.tags.join('、')}`}
 	toc={toc}
+	image={`/og/${notePath(note)}.png`}
+	activeNav="notes"
 >
 	<article>
 		<header class="note-header">
@@ -95,15 +109,24 @@ const graphHref = `/graph/?focus=${encodeURIComponent(note.id)}`;
 			<Backlinks backlinks={backlinks} outgoing={outgoing} graphHref={graphHref} />
 		)}
 
-		<footer class="note-footer">
-			{
-				isAgent ? (
-					<a href="/notes/#agent">← 返回 Agent 整理</a>
+		{(prev || next) && (
+			<nav class="note-pager" aria-label="上一篇 / 下一篇">
+				{prev ? (
+					<a class="pager-prev" href={noteHref(prev)} rel="prev">
+						<Icon name="ri:arrow-left-line" aria-hidden="true" />
+						<span>{prev.data.title}</span>
+					</a>
 				) : (
-					<a href="/notes/">← 返回全部笔记</a>
-				)
-			}
-		</footer>
+					<span />
+				)}
+				{next && (
+					<a class="pager-next" href={noteHref(next)} rel="next">
+						<span>{next.data.title}</span>
+						<Icon name="ri:arrow-right-line" aria-hidden="true" />
+					</a>
+				)}
+			</nav>
+		)}
 	</article>
 
 	<script>

@@ -12,14 +12,12 @@ export const SITE = {
 } as const;
 
 /**
- * 导航：页面上只显示图标，文字放在 aria-label / title 里
- * （鼠标悬停有 tooltip，读屏也能读出来）。
- * icon 是 astro-icon 的图标名，去 https://icones.js.org 查（选 Lucide 集合）。
+ * 顶部导航。主入口用文字，辅助入口用图标（label 作为悬停提示和读屏文字）。
+ * 首页由左上角签名进入。
  */
-export const NAV = [
-	{ href: '/', label: '首页', icon: 'lucide:house' },
-	{ href: '/notes/', label: '笔记', icon: 'lucide:notebook-pen' },
-	{ href: '/graph/', label: '知识图谱', icon: 'lucide:network' },
-	{ href: '/tags/', label: '标签', icon: 'lucide:tag' },
-	{ href: '/about/', label: '关于', icon: 'lucide:user' },
-] as const;
+export const NAV: { href: string; label: string; icon?: string }[] = [
+	{ href: '/notes/', label: 'Notes' },
+	{ href: '/tags/', label: 'Tags', icon: 'ri:price-tag-3-line' },
+	{ href: '/graph/', label: 'Graph', icon: 'ri:mind-map' },
+	{ href: '/rss.xml', label: 'RSS', icon: 'ri:rss-line' },
+];

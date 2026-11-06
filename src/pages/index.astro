@@ -1,49 +1,65 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import NoteCard from '../components/NoteCard.astro';
+import FormattedDate from '../components/FormattedDate.astro';
+import { getEntry, render } from 'astro:content';
 import { SITE } from '../site.config';
-import { getHumanNotes } from '../lib/notes';
+import { getHumanNotes, noteHref } from '../lib/notes';
 
 const notes = await getHumanNotes();
-const overview = notes.find((note) => note.data.role === 'overview');
-const recent = notes.filter((note) => note.id !== overview?.id).slice(0, 5);
+const recent = notes.slice(0, 3);
+
+// 首页正文来自 Obsidian 的 关于.md；这里只负责布局和动态的「最近写的」。
+const about = await getEntry('pages', 'about');
+const AboutContent = about ? (await render(about)).Content : null;
 ---
 
-<BaseLayout>
-	<section class="hero">
-		<h1>{SITE.tagline}</h1>
-		<p>{SITE.description}</p>
+<BaseLayout title={about?.data.title ?? '关于'} description={about?.data.description ?? SITE.description}>
+	<section class="about-hero">
+		<p class="about-kicker">About</p>
+		<h1 class="about-title">Hi, I'm {SITE.author}.</h1>
+
+		<div class="about-lede prose">
+			{
+				AboutContent ? (
+					<AboutContent />
+				) : (
+					<>
+						<p>
+							这里放我的学习笔记和一些项目记录，主要是为了逼自己把学过的东西写清楚 ——
+							能写明白的，才算真的懂了。
+						</p>
+						<h2>Now</h2>
+						<p>最近在整理语言模型的基础概念，从概率论、共享参数函数，到训练和推理。</p>
+					</>
+				)
+			}
+		</div>
+
+		<div class="about-links" aria-label="主要入口">
+			<a href="/notes/">Notes <span aria-hidden="true">→</span></a>
+			<a href="/graph/">Graph <span aria-hidden="true">→</span></a>
+			<a href="https://github.com/Ekko-OH" rel="me">GitHub <span aria-hidden="true">↗</span></a>
+		</div>
 	</section>
 
 	{
-		overview && (
-			<section class="section">
-				<div class="section-head">
-					<h2>从总览开始</h2>
-					<a href="/graph/">知识图谱 →</a>
+		recent.length > 0 && (
+			<section class="about-section">
+				<div class="about-section-head">
+					<h2>最近写的</h2>
+					<a href="/notes/">全部文章 →</a>
 				</div>
-				<ul class="note-list">
-					<NoteCard note={overview} />
+				<ul class="about-list">
+					{recent.map((note) => (
+						<li>
+							<a href={noteHref(note)}>
+								<span>{note.data.title}</span>
+								<FormattedDate date={note.data.date} />
+							</a>
+						</li>
+					))}
 				</ul>
 			</section>
 		)
 	}
-
-	<section class="section">
-		<div class="section-head">
-			<h2>最近更新</h2>
-			<a href="/notes/">个人笔记 {notes.length} 篇 →</a>
-		</div>
-		{
-			recent.length === 0 ? (
-				<p class="empty">还没有新的专题或模型笔记。去 Obsidian 写一篇，加 <code>publish: true</code> 后同步过来。</p>
-			) : (
-				<ul class="note-list">
-					{recent.map((note) => (
-						<NoteCard note={note} />
-					))}
-				</ul>
-			)
-		}
-	</section>
 </BaseLayout>

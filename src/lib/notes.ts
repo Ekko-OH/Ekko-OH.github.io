@@ -34,6 +34,15 @@ export async function getHumanNotes(): Promise<Note[]> {
 	return notes.filter((note) => note.data.source !== 'agent');
 }
 
+/** 阅读顺序：总览 → 专题 → 模型，同组内按 order（没写的排后面，保持原有日期倒序） */
+export function sortByReading(notes: Note[]): Note[] {
+	return [...notes].sort(
+		(a, b) =>
+			ROLE_ORDER[a.data.role] - ROLE_ORDER[b.data.role] ||
+			(a.data.order ?? 999) - (b.data.order ?? 999),
+	);
+}
+
 /** 笔记的路径（不含 /notes/ 前缀）：优先用 frontmatter 里的 slug */
 export function notePath(note: Note) {
 	return note.data.slug ?? note.id;

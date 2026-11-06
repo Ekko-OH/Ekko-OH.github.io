@@ -2,7 +2,7 @@
 /**
  * 主题切换按钮。
  *
- * 图标用 astro-icon 的 <Icon> 组件，图标集是 Lucide（@iconify-json/lucide）。
+ * 图标用 astro-icon 的 <Icon> 组件，图标集是 Remix Icon（@iconify-json/ri）。
  * 图标是内联的 <svg>，Lucide 用的是 stroke="currentColor"，
  * 所以颜色自动跟随按钮文字颜色，深浅色不用单独处理。
  *
@@ -19,6 +19,6 @@ import { Icon } from 'astro-icon/components';
 	aria-label="切换深色 / 浅色主题"
 	title="切换深色 / 浅色主题"
 >
-	<Icon name="lucide:moon" class="icon-moon" aria-hidden="true" />
-	<Icon name="lucide:sun" class="icon-sun" aria-hidden="true" />
+	<Icon name="ri:moon-line" class="icon-moon" aria-hidden="true" />
+	<Icon name="ri:sun-line" class="icon-sun" aria-hidden="true" />
 </button>
