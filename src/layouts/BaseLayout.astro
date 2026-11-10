@@ -20,9 +20,11 @@ interface Props {
 	image?: string;
 	/** 覆盖导航高亮；笔记详情统一归到 Notes */
 	activeNav?: 'notes' | 'tags' | 'graph';
+	/** 本页的 Markdown 原文地址（给 AI 读），笔记详情页传 */
+	markdown?: string;
 }
 
-const { title, description = SITE.description, toc = [], wide = false, image, activeNav } = Astro.props;
+const { title, description = SITE.description, toc = [], wide = false, image, activeNav, markdown } = Astro.props;
 const hasToc = toc.length > 0;
 const year = new Date().getFullYear();
 const pageTitle = title ? `${title} · ${SITE.title}` : `${SITE.title} · ${SITE.tagline}`;
@@ -101,6 +103,7 @@ const isActive = (href: string) => {
 		<link rel="canonical" href={canonical} />
 		<link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
 		<link rel="sitemap" href="/sitemap-index.xml" />
+		{markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
 		<meta property="og:title" content={pageTitle} />
 		<meta property="og:description" content={description} />
 		<meta property="og:type" content="website" />

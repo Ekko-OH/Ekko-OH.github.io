@@ -28,7 +28,7 @@ function readCode(pre) {
  * 优先用异步 API；它在非安全上下文（比如局域网用 http:// 打开）里根本不存在，
  * 所以还要留一条 textarea + execCommand 的老路——这条路的唯一缺点是会闪一下选区。
  */
-async function writeClipboard(text) {
+export async function writeClipboard(text) {
 	if (navigator.clipboard?.writeText) {
 		try {
 			await navigator.clipboard.writeText(text);

@@ -252,6 +252,8 @@ src/
 │   ├── graph.astro          # 知识图谱
 │   ├── notes/index.astro    # 笔记列表：按主题（总览/专题/模型）或按时间切换，底部是 Agent 整理；/blog/ 跳转到这里
 │   ├── notes/[...slug].astro# 笔记详情（含目录、反向链接、上一篇 / 下一篇）
+│   ├── notes/[...slug].md.ts# 单篇 Markdown 原文 /notes/<笔记>.md（给 AI 读）
+│   ├── api/notes.json.ts    # 全站笔记结构化数据（元数据 + 双链）
 │   ├── og/[...slug].png.ts  # 每篇笔记的分享图 /og/<笔记>.png，站点默认图 /og/index.png
 │   ├── rss.xml.ts           # 订阅源，只收自己写的笔记
 │   ├── tags/index.astro     # 全部标签

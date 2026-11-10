@@ -6,6 +6,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Backlinks from '../../components/Backlinks.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
 import { Icon } from 'astro-icon/components';
+import { noteMdHref } from '../../lib/ai';
 import {
 	getNoteGraph,
 	getNotes,
@@ -64,6 +65,7 @@ const graphHref = `/graph/?focus=${encodeURIComponent(note.id)}`;
 	description={description ?? `${title} —— ${note.data.tags.join('、')}`}
 	toc={toc}
 	image={`/og/${notePath(note)}.png`}
+	markdown={noteMdHref(note)}
 	activeNav="notes"
 >
 	<article>
@@ -89,6 +91,11 @@ const graphHref = `/graph/?focus=${encodeURIComponent(note.id)}`;
 						</span>
 					)
 				}
+				<button type="button" class="page-copy" data-src={noteMdHref(note)} title="复制全文（Markdown）" aria-label="复制全文（Markdown）">
+					<Icon name="ri:file-copy-line" class="icon-copy" aria-hidden="true" />
+					<Icon name="ri:check-line" class="icon-done" aria-hidden="true" />
+					<Icon name="ri:error-warning-line" class="icon-error" aria-hidden="true" />
+				</button>
 			</div>
 		</header>
 
@@ -132,8 +139,10 @@ const graphHref = `/graph/?focus=${encodeURIComponent(note.id)}`;
 	<script>
 		import { initCodeCopy } from '../../scripts/code-copy.js';
 		import { initMermaid } from '../../scripts/mermaid.js';
+		import { initPageCopy } from '../../scripts/page-copy.js';
 
 		initMermaid();
 		initCodeCopy();
+		initPageCopy();
 	</script>
 </BaseLayout>
