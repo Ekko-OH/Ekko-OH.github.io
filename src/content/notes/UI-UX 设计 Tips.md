@@ -25,12 +25,8 @@ aliases: ["UI UX Notes", "UIUX 笔记", "界面设计笔记"]
 
 相同字重：深色那张的字更粗。
 
-| 浅色 300 | 深色 300 |
-| --- | --- |
-| ![浅色模式，字重 300](/images/obsidian/UI-UX%20%E8%AE%BE%E8%AE%A1%20Tips/uiux-weight-light-300-fb3896.png) | ![深色模式，字重 300](/images/obsidian/UI-UX%20%E8%AE%BE%E8%AE%A1%20Tips/uiux-weight-dark-300-637c9d.png) |
+![相同字重的对比：左边浅色 300，右边深色 300](/images/obsidian/UI-UX%20%E8%AE%BE%E8%AE%A1%20Tips/uiux-weight-same-73a0b0.png)
 
 调整之后：两边粗细接近。
 
-| 浅色 300 | 深色 260 |
-| --- | --- |
-| ![浅色模式，字重 300](/images/obsidian/UI-UX%20%E8%AE%BE%E8%AE%A1%20Tips/uiux-weight-light-300-fb3896.png) | ![深色模式，字重 260](/images/obsidian/UI-UX%20%E8%AE%BE%E8%AE%A1%20Tips/uiux-weight-dark-260-8487b8.png) |
+![调整之后的对比：左边浅色 300，右边深色 260](/images/obsidian/UI-UX%20%E8%AE%BE%E8%AE%A1%20Tips/uiux-weight-adjusted-4c0dd4.png)
